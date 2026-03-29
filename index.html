@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekend TGVmax — Escapades depuis Paris</title>
+<meta name="description" content="Trouve toutes les escapades week-end possibles depuis Paris avec TGVmax. Départ jeudi soir, vendredi ou samedi matin. Retour dimanche ou lundi.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #06070e;
+  --surf:     #0b0d18;
+  --surf2:    #101422;
+  --border:   rgba(255,255,255,.07);
+  --border-h: rgba(255,255,255,.13);
+  --text:     #e0e6ff;
+  --muted:    rgba(200,210,255,.38);
+  --accent:   #6b8ef5;
+  --green:    #34d399;
+  --radius:   16px;
+}
+
+html { -webkit-font-smoothing: antialiased; }
+body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ── layout ── */
+.wrap { max-width: 1100px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+/* ── header ── */
+.header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 2.5rem; flex-wrap: wrap; gap: 1rem; }
+.eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; margin-bottom: .4rem; }
+h1 { font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 800; color: #fff; letter-spacing: -.02em; line-height: 1.1; }
+.sub { margin-top: .5rem; font-size: .82rem; color: var(--muted); line-height: 1.6; }
+
+.header-right { display: flex; align-items: center; gap: .75rem; padding: .4rem 0; }
+.status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: .35rem; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+.status-dot.ok  { background: var(--green); animation: none; opacity: 1; }
+.status-dot.err { background: #f87171; animation: none; }
+.status-text { font-size: .75rem; color: var(--muted); }
+.refresh-btn {
+  background: none; border: 1px solid var(--border); color: var(--muted);
+  padding: .3rem .75rem; border-radius: 8px; font-size: .72rem; font-family: inherit;
+  cursor: pointer; transition: all .15s;
+}
+.refresh-btn:hover { border-color: var(--border-h); color: var(--text); }
+
+/* ── weekend pills ── */
+.wk-scroll { display: flex; gap: .75rem; margin-bottom: 2rem; overflow-x: auto; padding-bottom: .5rem; scrollbar-width: none; }
+.wk-scroll::-webkit-scrollbar { display: none; }
+.wk-pill {
+  flex-shrink: 0; background: var(--surf); border: 1px solid var(--border);
+  border-radius: 12px; padding: .9rem 1.3rem; cursor: pointer; transition: all .2s;
+  text-align: left; min-width: 140px;
+}
+.wk-pill:hover { border-color: var(--border-h); background: var(--surf2); }
+.wk-pill.active { border-color: var(--accent); background: rgba(107,142,245,.1); }
+.wk-pill-dates { font-size: .95rem; font-weight: 700; color: var(--text); }
+.wk-pill.active .wk-pill-dates { color: #fff; }
+.wk-pill-count { font-size: .72rem; color: var(--muted); margin-top: .2rem; }
+.wk-pill.active .wk-pill-count { color: rgba(107,142,245,.8); }
+
+/* ── filter bar ── */
+.filter-bar { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; margin-bottom: 1.5rem; }
+.f-chip {
+  background: transparent; border: 1px solid var(--border); color: var(--muted);
+  padding: .3rem .85rem; border-radius: 999px; font-size: .75rem; font-weight: 500;
+  cursor: pointer; font-family: inherit; transition: all .15s; white-space: nowrap;
+}
+.f-chip:hover { border-color: var(--border-h); color: var(--text); }
+.f-chip.on { border-color: var(--accent); color: var(--text); background: rgba(107,142,245,.1); }
+.f-sep { width: 1px; height: 18px; background: var(--border); margin: 0 .2rem; flex-shrink: 0; }
+
+/* ── grid ── */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+
+/* ── card ── */
+.card {
+  border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden;
+  transition: transform .2s ease, border-color .2s, box-shadow .2s;
+  animation: fadeUp .35s ease both; position: relative;
+}
+.card:hover { transform: translateY(-3px); border-color: var(--border-h); box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+.card:nth-child(1){animation-delay:.03s} .card:nth-child(2){animation-delay:.06s}
+.card:nth-child(3){animation-delay:.09s} .card:nth-child(4){animation-delay:.12s}
+.card:nth-child(5){animation-delay:.15s} .card:nth-child(6){animation-delay:.18s}
+.card:nth-child(7){animation-delay:.21s} .card:nth-child(8){animation-delay:.24s}
+.card:nth-child(n+9){animation-delay:.27s}
+@keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+.card-bg { padding: 1.4rem 1.4rem 1.1rem; position: relative; }
+.type-beach    .card-bg { background: linear-gradient(145deg,#061e2a,#0a3d52); }
+.type-mountain .card-bg { background: linear-gradient(145deg,#080e1c,#0d1e38); }
+.type-city     .card-bg { background: linear-gradient(145deg,#100820,#1c1040); }
+.type-nature   .card-bg { background: linear-gradient(145deg,#040f08,#092014); }
+.type-culture  .card-bg { background: linear-gradient(145deg,#140a04,#2a1506); }
+.type-default  .card-bg { background: linear-gradient(145deg,#090b14,#101828); }
+
+.card-footer { background: var(--surf); padding: .85rem 1.4rem; border-top: 1px solid var(--border); }
+
+.type-beach:hover    { box-shadow: 0 8px 32px rgba(0,160,200,.12); }
+.type-mountain:hover { box-shadow: 0 8px 32px rgba(60,100,220,.12); }
+.type-city:hover     { box-shadow: 0 8px 32px rgba(130,70,220,.12); }
+.type-nature:hover   { box-shadow: 0 8px 32px rgba(40,160,80,.12); }
+.type-culture:hover  { box-shadow: 0 8px 32px rgba(210,110,30,.12); }
+
+.card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: .9rem; }
+.card-emoji { font-size: 1.8rem; line-height: 1; margin-top: .1rem; }
+.wk-badge { font-size: .62rem; font-weight: 700; letter-spacing: .06em; padding: .2rem .6rem; border-radius: 999px; text-transform: uppercase; }
+.wk-largo     { background: rgba(52,211,153,.12);  color: #34d399; border: 1px solid rgba(52,211,153,.25); }
+.wk-classique { background: rgba(107,142,245,.12); color: #6b8ef5; border: 1px solid rgba(107,142,245,.25); }
+.wk-court     { background: rgba(167,139,250,.12); color: #a78bfa; border: 1px solid rgba(167,139,250,.25); }
+
+.dest-name   { font-size: 1.2rem; font-weight: 800; color: #fff; letter-spacing: -.01em; line-height: 1.2; }
+.dest-region { font-size: .72rem; color: rgba(255,255,255,.45); margin-top: .2rem; }
+.hours-pill  {
+  display: inline-flex; align-items: center; gap: .3rem;
+  font-size: .72rem; font-weight: 600; color: rgba(255,255,255,.7);
+  background: rgba(255,255,255,.08); border-radius: 999px; padding: .2rem .65rem; margin-top: .7rem;
+}
+
+.legs { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.leg-dir    { font-size: .6rem; font-weight: 700; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; margin-bottom: .2rem; }
+.leg-time   { font-size: 1.1rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.leg-detail { font-size: .68rem; color: var(--muted); margin-top: .08rem; line-height: 1.4; }
+.from-tag   { font-size: .65rem; color: var(--muted); margin-top: .55rem; }
+.booking-link {
+  display: inline-flex; align-items: center; gap: .3rem; margin-top: .65rem;
+  font-size: .72rem; font-weight: 600; color: var(--accent); text-decoration: none;
+  opacity: .75; transition: opacity .15s;
+}
+.booking-link:hover { opacity: 1; }
+
+/* ── skeleton ── */
+.skel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px,1fr)); gap: 1rem; }
+.skel-card { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+.skel-top  { height: 150px; }
+.skel-bot  { height: 70px; }
+.shimmer {
+  background: linear-gradient(90deg, var(--surf) 25%, var(--surf2) 50%, var(--surf) 75%);
+  background-size: 200% 100%; animation: shimmer 1.6s infinite;
+}
+@keyframes shimmer { from{background-position:200% 0} to{background-position:-200% 0} }
+
+/* ── empty ── */
+.empty { grid-column: 1/-1; text-align: center; padding: 5rem 2rem; color: var(--muted); }
+.empty-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+.empty p { font-size: .9rem; }
+
+/* ── footer ── */
+footer { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--border); font-size: .72rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+footer a { color: var(--muted); text-decoration: none; }
+footer a:hover { color: var(--text); }
+
+@media (max-width: 600px) {
+  .wrap { padding: 1.5rem 1rem 3rem; }
+  h1 { font-size: 1.5rem; }
+  .grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div>
+      <div class="eyebrow">✦ TGVmax</div>
+      <h1>Escapades<br>week-end</h1>
+      <p class="sub">Paris · CDG · Marne-la-Vallée — Départ jeu soir, ven ou sam matin · Retour dim ou lun</p>
+    </div>
+    <div class="header-right">
+      <div style="display:flex;align-items:center">
+        <span class="status-dot" id="sdot"></span>
+        <span class="status-text" id="stxt">Chargement...</span>
+      </div>
+      <button class="refresh-btn" onclick="refresh()">↻ Actualiser</button>
+    </div>
+  </div>
+
+  <div class="wk-scroll"  id="wkScroll"></div>
+  <div class="filter-bar" id="filterBar"></div>
+  <div id="main"></div>
+
+  <footer>
+    <span>Données <a href="https://ressources.data.sncf.com/explore/dataset/tgvmax/" target="_blank">SNCF Open Data</a> · Places MAX Jeune / MAX Senior</span>
+    <span>Actualisé à <span id="fetchedAt">—</span></span>
+  </footer>
+
+</div>
+<script>
+'use strict';
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+const API = 'https://ressources.data.sncf.com/api/explore/v2.1/catalog/datasets/tgvmax/records';
+
+const PARIS_STATIONS = [
+  'PARIS (intramuros)',
+  'AEROPORT ROISSY CDG 2 TGV',
+  'MARNE LA VALLEE CHESSY',
+];
+
+const DEST_META = {
+  'MARSEILLE':                  { region: 'Provence',       type: 'city',     emoji: '🌊' },
+  'MARSEILLE BLANCARDE':        { region: 'Provence',       type: 'city',     emoji: '🌊' },
+  'MARSEILLE ST CHARLES':       { region: 'Provence',       type: 'city',     emoji: '🌊' },
+  'NICE VILLE':                 { region: "Côte d'Azur",   type: 'beach',    emoji: '🏖️' },
+  'CANNES':                     { region: "Côte d'Azur",   type: 'beach',    emoji: '🏖️' },
+  'ANTIBES':                    { region: "Côte d'Azur",   type: 'beach',    emoji: '🏖️' },
+  'TOULON':                     { region: 'Provence',       type: 'city',     emoji: '⚓' },
+  'AIX EN PROVENCE TGV':        { region: 'Provence',       type: 'city',     emoji: '☀️' },
+  'AVIGNON CENTRE':             { region: 'Provence',       type: 'culture',  emoji: '🏰' },
+  'AVIGNON TGV':                { region: 'Provence',       type: 'culture',  emoji: '🏰' },
+  'MONTPELLIER SAINT ROCH':     { region: 'Occitanie',      type: 'city',     emoji: '🌿' },
+  'MONTPELLIER SUD DE FRANCE':  { region: 'Occitanie',      type: 'city',     emoji: '🌿' },
+  'NIMES CENTRE':               { region: 'Occitanie',      type: 'culture',  emoji: '🏛️' },
+  'BORDEAUX ST JEAN':           { region: 'Bordeaux',       type: 'city',     emoji: '🍷' },
+  'BAYONNE':                    { region: 'Pays Basque',    type: 'culture',  emoji: '🎿' },
+  'BIARRITZ':                   { region: 'Pays Basque',    type: 'beach',    emoji: '🏄' },
+  'ST JEAN DE LUZ CIBOURE':     { region: 'Pays Basque',    type: 'beach',    emoji: '🏄' },
+  'PAU':                        { region: 'Pyrénées',       type: 'nature',   emoji: '⛰️' },
+  'LOURDES':                    { region: 'Pyrénées',       type: 'culture',  emoji: '⛰️' },
+  'TARBES':                     { region: 'Pyrénées',       type: 'nature',   emoji: '⛰️' },
+  'DAX':                        { region: 'Landes',         type: 'nature',   emoji: '🌲' },
+  'TOULOUSE MATABIAU':          { region: 'Occitanie',      type: 'city',     emoji: '🌸' },
+  'LYON (intramuros)':          { region: 'Rhône-Alpes',    type: 'city',     emoji: '🍴' },
+  'LYON PART DIEU':             { region: 'Rhône-Alpes',    type: 'city',     emoji: '🍴' },
+  'STRASBOURG':                 { region: 'Alsace',         type: 'culture',  emoji: '🏡' },
+  'NANCY':                      { region: 'Lorraine',       type: 'culture',  emoji: '🏛️' },
+  'METZ VILLE':                 { region: 'Lorraine',       type: 'culture',  emoji: '🎨' },
+  'DIJON VILLE':                { region: 'Bourgogne',      type: 'culture',  emoji: '🍇' },
+  'BESANCON VIOTTE':            { region: 'Franche-Comté',  type: 'culture',  emoji: '⌚' },
+  'MULHOUSE VILLE':             { region: 'Alsace',         type: 'city',     emoji: '🏭' },
+  'BREST':                      { region: 'Bretagne',       type: 'city',     emoji: '⛵' },
+  'MORLAIX':                    { region: 'Bretagne',       type: 'nature',   emoji: '🌿' },
+  'LANDERNEAU':                 { region: 'Bretagne',       type: 'nature',   emoji: '🌿' },
+  'RENNES':                     { region: 'Bretagne',       type: 'city',     emoji: '🏰' },
+  'GAP':                        { region: 'Alpes du Sud',   type: 'mountain', emoji: '🏔️' },
+  'BRIANCON':                   { region: 'Alpes du Sud',   type: 'mountain', emoji: '🏔️' },
+  'EMBRUN':                     { region: 'Alpes du Sud',   type: 'mountain', emoji: '🏔️' },
+  'CHORGES':                    { region: 'Alpes du Sud',   type: 'mountain', emoji: '🏔️' },
+  'VEYNES DEVOLUY':             { region: 'Alpes du Sud',   type: 'mountain', emoji: '🏔️' },
+  'DIE':                        { region: 'Drôme',          type: 'nature',   emoji: '🌄' },
+  'CREST':                      { region: 'Drôme',          type: 'nature',   emoji: '🌄' },
+  'VALENCE VILLE':              { region: 'Drôme',          type: 'city',     emoji: '🌿' },
+  'GRENOBLE':                   { region: 'Alpes',          type: 'mountain', emoji: '⛷️' },
+  'LILLE (intramuros)':         { region: 'Nord',           type: 'city',     emoji: '🎨' },
+  'ARRAS':                      { region: 'Nord',           type: 'culture',  emoji: '🏛️' },
+  'CLERMONT FERRAND':           { region: 'Auvergne',       type: 'nature',   emoji: '🌋' },
+  'VICHY':                      { region: 'Auvergne',       type: 'culture',  emoji: '💆' },
+  'LIMOGES BENEDICTINS':        { region: 'Limousin',       type: 'culture',  emoji: '🏺' },
+  'BRIVE LA GAILLARDE':         { region: 'Corrèze',        type: 'nature',   emoji: '🌿' },
+  'RODEZ':                      { region: 'Aveyron',        type: 'culture',  emoji: '🏛️' },
+  'FIGEAC':                     { region: 'Lot',            type: 'culture',  emoji: '🏰' },
+  'AURILLAC':                   { region: 'Cantal',         type: 'nature',   emoji: '🌿' },
+  'PERPIGNAN':                  { region: 'Catalogne',      type: 'culture',  emoji: '🌞' },
+  'NARBONNE':                   { region: 'Occitanie',      type: 'beach',    emoji: '🏖️' },
+  'BEZIERS':                    { region: 'Occitanie',      type: 'culture',  emoji: '🍷' },
+  'AGDE':                       { region: 'Occitanie',      type: 'beach',    emoji: '🏖️' },
+  'SETE':                       { region: 'Occitanie',      type: 'beach',    emoji: '🐟' },
+};
+
+// ── Date helpers ──────────────────────────────────────────────────────────────
+function isoDate(d) {
+  return d.toISOString().slice(0, 10);
+}
+function addOneDay(isoStr) {
+  const d = new Date(isoStr + 'T12:00:00');
+  d.setDate(d.getDate() + 1);
+  return isoDate(d);
+}
+function dateWhere(d) {
+  return `year(date)=${d.getFullYear()} AND month(date)=${d.getMonth() + 1} AND day(date)=${d.getDate()}`;
+}
+function hoursBetween(arrDateStr, arrTime, retDateStr, retTime) {
+  const a = new Date(arrDateStr + 'T' + arrTime.slice(0, 5) + ':00');
+  const b = new Date(retDateStr + 'T' + retTime.slice(0, 5) + ':00');
+  return Math.round((b - a) / 360000) / 10;
+}
+function nextWeekends(n = 4) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  // JS: 0=Sun 1=Mon 2=Tue 3=Wed 4=Thu 5=Fri 6=Sat
+  let daysToThu = (4 - today.getDay() + 7) % 7;
+  if (daysToThu === 0) daysToThu = 7; // skip current Thursday
+  const add = (d, n) => { const r = new Date(d); r.setDate(d.getDate() + n); return r; };
+  return Array.from({ length: n }, (_, i) => {
+    const thu = add(today, daysToThu + i * 7);
+    const [fri, sat, sun, mon] = [1, 2, 3, 4].map(k => add(thu, k));
+    return { thu, fri, sat, sun, mon,
+      label: `${thu.getDate()}–${mon.getDate()} ${mon.toLocaleDateString('fr-FR', { month: 'short' })}` };
+  });
+}
+
+// ── API helpers ───────────────────────────────────────────────────────────────
+async function fetchPage(where, offset) {
+  const p = new URLSearchParams({
+    where,
+    select: 'origine,destination,heure_depart,heure_arrivee,od_happy_card',
+    limit: 100,
+    offset,
+  });
+  const r = await fetch(`${API}?${p}`);
+  if (!r.ok) throw new Error('SNCF API ' + r.status);
+  return r.json();
+}
+async function fetchAll(where) {
+  const first = await fetchPage(where, 0);
+  const total = first.total_count || 0;
+  const results = [...(first.results || [])];
+  if (total <= 100) return results;
+  const pages = await Promise.all(
+    Array.from({ length: Math.ceil((total - 100) / 100) }, (_, i) =>
+      fetchPage(where, 100 + i * 100))
+  );
+  for (const p of pages) results.push(...(p.results || []));
+  return results;
+}
+
+// ── Destination metadata ──────────────────────────────────────────────────────
+function getMeta(dest) {
+  for (const [k, v] of Object.entries(DEST_META)) {
+    if (dest.includes(k) || k.includes(dest)) return v;
+  }
+  return { region: 'France', type: 'city', emoji: '🚉' };
+}
+
+// ── Weekend builder ───────────────────────────────────────────────────────────
+async function buildWeekendEscapes(wk) {
+  const parisQ    = PARIS_STATIONS.map(s => `origine="${s}"`).join(' OR ');
+  const parisRetQ = PARIS_STATIONS.map(s => `destination="${s}"`).join(' OR ');
+
+  const outDays = [
+    { day: wk.thu, minH: '17:00', maxH: '23:59', label: 'Jeu soir'  },
+    { day: wk.fri, minH: '00:00', maxH: '23:59', label: 'Vendredi'  },
+    { day: wk.sat, minH: '00:00', maxH: '12:00', label: 'Sam matin' },
+  ];
+  const retDays = [
+    { day: wk.sun, minH: '00:00', maxH: '23:59', label: 'Dim soir'  },
+    { day: wk.mon, minH: '00:00', maxH: '14:00', label: 'Lun matin' },
+  ];
+
+  const fetchOut = async ({ day, minH, maxH, label }) => {
+    const trains = await fetchAll(`(${parisQ}) AND od_happy_card="OUI" AND ${dateWhere(day)}`);
+    return trains
+      .filter(t => { const h = (t.heure_depart || '').slice(0, 5); return h >= minH && h <= maxH; })
+      .map(t => ({ t, label, dayStr: isoDate(day) }));
+  };
+  const fetchRet = async ({ day, minH, maxH, label }) => {
+    const trains = await fetchAll(`(${parisRetQ}) AND od_happy_card="OUI" AND ${dateWhere(day)}`);
+    return trains
+      .filter(t => { const h = (t.heure_depart || '').slice(0, 5); return h >= minH && h <= maxH; })
+      .map(t => ({ t, label, dayStr: isoDate(day) }));
+  };
+
+  // Fetch all days in parallel
+  const [outRes, retRes] = await Promise.all([
+    Promise.all(outDays.map(fetchOut)),
+    Promise.all(retDays.map(fetchRet)),
+  ]);
+
+  const outTrains = outRes.flat();
+  const retTrains = retRes.flat();
+
+  // Index return trains by departure city
+  const retIdx = {};
+  for (const item of retTrains) {
+    (retIdx[item.t.origine] ??= []).push(item);
+  }
+
+  const escapes = {};
+  const seen = new Set();
+
+  for (const { t: tOut, label: outLabel, dayStr: outDayStr } of outTrains) {
+    const dest = tOut.destination;
+    if (!dest || ['PARIS', 'ROISSY', 'MARNE'].some(s => dest.includes(s))) continue;
+
+    const dep = (tOut.heure_depart  || '').slice(0, 5);
+    const arr = (tOut.heure_arrivee || '').slice(0, 5);
+    const arrDayStr = arr < dep ? addOneDay(outDayStr) : outDayStr;
+
+    for (const { t: tRet, label: retLabel, dayStr: retDayStr } of (retIdx[dest] || [])) {
+      if (retDayStr < arrDayStr) continue;
+      const retDep = (tRet.heure_depart  || '').slice(0, 5);
+      const retArr = (tRet.heure_arrivee || '').slice(0, 5);
+      if (retDayStr === arrDayStr && retDep <= arr) continue;
+
+      const hours = hoursBetween(arrDayStr, arr, retDayStr, retDep);
+      if (hours < 10) continue;
+
+      let wkType = (retLabel === 'Lun matin' || outLabel === 'Jeu soir') ? 'largo' : 'classique';
+      if (outLabel === 'Sam matin' && retLabel === 'Dim soir') wkType = 'court';
+
+      const key = `${dest}|${outDayStr}|${dep}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const m = getMeta(dest);
+      const esc = {
+        dest, region: m.region, type: m.type, emoji: m.emoji,
+        wk_type: wkType, hours,
+        out_label: outLabel, ret_label: retLabel,
+        out_date: outDayStr, ret_date: retDayStr,
+        dep_out: dep, arr_out: arr,
+        dep_ret: retDep, arr_ret: retArr,
+        from: tOut.origine,
+      };
+      if (!escapes[dest] || hours > escapes[dest].hours) escapes[dest] = esc;
+    }
+  }
+
+  return Object.values(escapes).sort((a, b) => b.hours - a.hours || a.dest.localeCompare(b.dest));
+}
+
+// ── App state ─────────────────────────────────────────────────────────────────
+let data = [], activeWk = 0, activeFilter = 'all', isLoading = false;
+
+// ── Load ──────────────────────────────────────────────────────────────────────
+async function loadAll() {
+  if (isLoading) return;
+  isLoading = true;
+  activeWk = 0; activeFilter = 'all';
+  setStatus('', 'Chargement…');
+  showSkeletons();
+  document.getElementById('filterBar').innerHTML = '';
+
+  const weekends = nextWeekends(4);
+  // Initialise with empty escapes so pills appear immediately
+  data = weekends.map(wk => ({
+    label: wk.label,
+    thu: isoDate(wk.thu), sun: isoDate(wk.sun), mon: isoDate(wk.mon),
+    escapes: [],
+  }));
+  buildPills();
+
+  let done = 0;
+  await Promise.all(weekends.map(async (wk, i) => {
+    try {
+      data[i].escapes = await buildWeekendEscapes(wk);
+    } catch (_) { /* keep empty on error */ }
+    done++;
+    setStatus('', `${done}/4 week-ends chargés…`);
+    buildPills();
+    if (i === activeWk) { buildFilters(); renderGrid(); }
+  }));
+
+  const total = data.reduce((s, w) => s + w.escapes.length, 0);
+  setStatus('ok', `${total} destinations trouvées`);
+  document.getElementById('fetchedAt').textContent =
+    new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  buildPills(); buildFilters(); renderGrid();
+  isLoading = false;
+}
+
+function refresh() { loadAll(); }
+
+function setStatus(type, text) {
+  document.getElementById('sdot').className =
+    'status-dot' + (type === 'ok' ? ' ok' : type === 'err' ? ' err' : '');
+  document.getElementById('stxt').textContent = text;
+}
+
+// ── UI: skeletons ─────────────────────────────────────────────────────────────
+function showSkeletons(n = 6) {
+  document.getElementById('main').innerHTML =
+    `<div class="skel-grid">${Array(n).fill(0).map((_, i) =>
+      `<div class="skel-card" style="animation-delay:${i * .05}s">
+        <div class="skel-top shimmer"></div>
+        <div class="skel-bot shimmer" style="border-top:1px solid rgba(255,255,255,.05)"></div>
+      </div>`).join('')}</div>`;
+}
+
+// ── UI: pills ─────────────────────────────────────────────────────────────────
+function buildPills() {
+  document.getElementById('wkScroll').innerHTML = data.map((wk, i) =>
+    `<button class="wk-pill ${i === activeWk ? 'active' : ''}" onclick="selectWk(${i})">
+      <div class="wk-pill-dates">${wk.label}</div>
+      <div class="wk-pill-count">${wk.escapes.length} destination${wk.escapes.length !== 1 ? 's' : ''}</div>
+    </button>`).join('');
+}
+
+// ── UI: filters ───────────────────────────────────────────────────────────────
+function buildFilters() {
+  const esc = data[activeWk]?.escapes || [];
+  const types   = ['largo', 'classique', 'court'].filter(t => esc.some(e => e.wk_type === t));
+  const regions = [...new Set(esc.map(e => e.region))].sort();
+
+  // Use data-filter attributes to safely handle special chars (apostrophes etc.)
+  document.getElementById('filterBar').innerHTML =
+    `<button class="f-chip on" data-filter="all" onclick="setFilterBtn(this)">Tout</button>` +
+    (types.length
+      ? `<div class="f-sep"></div>` + types.map(t =>
+          `<button class="f-chip" data-filter="${t}" onclick="setFilterBtn(this)">${typeLabel(t)}</button>`).join('')
+      : '') +
+    (regions.length
+      ? `<div class="f-sep"></div>` + regions.map(r =>
+          `<button class="f-chip" data-filter="r:${r}" onclick="setFilterBtn(this)">${r}</button>`).join('')
+      : '');
+}
+
+function selectWk(i) {
+  activeWk = i; activeFilter = 'all';
+  document.querySelectorAll('.wk-pill').forEach((p, j) => p.classList.toggle('active', j === i));
+  buildFilters(); renderGrid();
+}
+function setFilterBtn(btn) {
+  activeFilter = btn.dataset.filter;
+  document.querySelectorAll('.f-chip').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  renderGrid();
+}
+
+// ── UI: grid ──────────────────────────────────────────────────────────────────
+function renderGrid() {
+  const esc = (data[activeWk]?.escapes || []).filter(e => {
+    if (activeFilter === 'all') return true;
+    if (activeFilter.startsWith('r:')) return e.region === activeFilter.slice(2);
+    return e.wk_type === activeFilter;
+  });
+
+  if (!esc.length) {
+    document.getElementById('main').innerHTML =
+      `<div class="grid"><div class="empty">
+        <div class="empty-icon">😴</div>
+        <p>Aucune escapade disponible pour ce filtre.</p>
+      </div></div>`;
+    return;
+  }
+
+  document.getElementById('main').innerHTML = `<div class="grid">${esc.map(e => `
+    <div class="card type-${e.type || 'default'}">
+      <div class="card-bg">
+        <div class="card-top">
+          <div class="card-emoji">${e.emoji}</div>
+          <span class="wk-badge wk-${e.wk_type}">${typeLabel(e.wk_type)}</span>
+        </div>
+        <div class="dest-name">${cap(e.dest)}</div>
+        <div class="dest-region">${e.region}</div>
+        <div class="hours-pill">⏱ ${e.hours}h sur place</div>
+      </div>
+      <div class="card-footer">
+        <div class="legs">
+          <div class="leg">
+            <div class="leg-dir">Aller</div>
+            <div class="leg-time">${e.dep_out}</div>
+            <div class="leg-detail">arr. ${e.arr_out} · ${e.out_label} ${fmtDate(e.out_date)}</div>
+          </div>
+          <div class="leg">
+            <div class="leg-dir">Retour</div>
+            <div class="leg-time">${e.dep_ret}</div>
+            <div class="leg-detail">arr. ${e.arr_ret} · ${e.ret_label} ${fmtDate(e.ret_date)}</div>
+          </div>
+        </div>
+        <div class="from-tag">Depuis ${capFrom(e.from)}</div>
+        <a class="booking-link" href="${bookingUrl(e)}" target="_blank" rel="noopener">🏨 Hébergements pas chers →</a>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function typeLabel(t) { return { largo: 'Long WE', classique: 'Classique', court: 'Court' }[t] || t; }
+function fmtDate(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); }
+function cap(s) {
+  return s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
+    .replace(/\bSt\b/g, 'St').replace(/\bTgv\b/gi, 'TGV');
+}
+function capFrom(s) {
+  if (s.includes('ROISSY')) return 'CDG';
+  if (s.includes('MARNE')) return 'Marne-la-Vallée';
+  return 'Paris';
+}
+function bookingCity(dest) {
+  return cap(dest)
+    .replace(/ St Charles$/i, '').replace(/ Matabiau$/i, '')
+    .replace(/ Part Dieu$/i, '').replace(/ Ville$/i, '')
+    .replace(/ Centre$/i, '').replace(/ Tgv$/i, '')
+    .replace(/ Viotte$/i, '').replace(/ Benedictins$/i, '')
+    .replace(/ Saint Roch$/i, '').replace(/ Sud De France$/i, '')
+    .replace(/ Blancarde$/i, '').replace(/\s*\(intramuros\)$/i, '')
+    .trim();
+}
+function bookingCheckin(e) {
+  const d = new Date(e.out_date + 'T12:00:00');
+  if (e.arr_out < e.dep_out) d.setDate(d.getDate() + 1);
+  return isoDate(d);
+}
+function bookingUrl(e) {
+  const city = encodeURIComponent(bookingCity(e.dest));
+  return `https://www.booking.com/searchresults.fr.html?ss=${city}&checkin=${bookingCheckin(e)}&checkout=${e.ret_date}&group_adults=2&order=price`;
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+showSkeletons();
+loadAll();
+</script>
+</body>
+</html>
